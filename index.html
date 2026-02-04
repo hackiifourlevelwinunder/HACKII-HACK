@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HACKII 9K - Live PRNG Server</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Orbitron',sans-serif}
+
+body{
+background:#0d1117;
+color:#00f7ff;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+}
+
+.container{
+width:480px;
+background:#161b22;
+border-radius:20px;
+padding:30px;
+box-shadow:0 0 50px rgba(0,255,255,0.2);
+text-align:center;
+}
+
+h1{
+font-size:28px;
+letter-spacing:3px;
+margin-bottom:5px;
+color:#00ffff;
+}
+
+.subtitle{
+font-size:12px;
+opacity:0.7;
+margin-bottom:20px;
+}
+
+.status{
+display:flex;
+justify-content:space-between;
+font-size:12px;
+margin-bottom:15px;
+opacity:0.8;
+}
+
+.timer{
+font-size:42px;
+margin:15px 0;
+}
+
+.number{
+font-size:64px;
+letter-spacing:8px;
+margin:15px 0;
+transition:0.3s;
+}
+
+.live-dot{
+height:10px;
+width:10px;
+background:#00ff00;
+border-radius:50%;
+display:inline-block;
+margin-right:5px;
+animation:blink 1s infinite;
+}
+
+@keyframes blink{
+0%{opacity:1}
+50%{opacity:0.3}
+100%{opacity:1}
+}
+
+.history{
+margin-top:20px;
+max-height:120px;
+overflow-y:auto;
+font-size:12px;
+text-align:left;
+border-top:1px solid rgba(255,255,255,0.1);
+padding-top:10px;
+}
+
+.history div{
+padding:4px 0;
+border-bottom:1px solid rgba(255,255,255,0.05);
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>HACKII 9K</h1>
+<div class="subtitle">Secure Auto PRNG Server</div>
+
+<div class="status">
+<div><span class="live-dot"></span>LIVE SERVER</div>
+<div id="clock"></div>
+</div>
+
+<div class="timer" id="timer">--</div>
+<div class="number" id="number">----</div>
+
+<div class="history" id="history"></div>
+
+</div>
+
+<script>
+
+let currentRound = "";
+let finalNumber = null;
+let revealed = false;
+
+function updateClock(){
+const now = new Date();
+document.getElementById("clock").innerText =
+now.toLocaleTimeString();
+}
+setInterval(updateClock,1000);
+updateClock();
+
+function generateSecureNumber(roundId){
+const seed = roundId;
+const randomArray = new Uint32Array(1);
+crypto.getRandomValues(randomArray);
+return (randomArray[0] + seed.length) % 10000;
+}
+
+function updateSystem(){
+
+const now = new Date();
+const seconds = now.getSeconds();
+const remaining = 60 - seconds;
+
+document.getElementById("timer").innerText = remaining + "s";
+
+const roundId = now.getFullYear()+
+(now.getMonth()+1)+
+now.getDate()+
+now.getHours()+
+now.getMinutes();
+
+if(roundId !== currentRound){
+currentRound = roundId;
+revealed = false;
+finalNumber = generateSecureNumber(roundId).toString().padStart(4,'0');
+}
+
+if(remaining > 20){
+if(!revealed){
+document.getElementById("number").innerText =
+Math.floor(Math.random()*10000).toString().padStart(4,'0');
+}
+}else{
+if(!revealed){
+document.getElementById("number").innerText = finalNumber;
+saveHistory(currentRound, finalNumber);
+revealed = true;
+}
+}
+
+}
+
+function saveHistory(round, number){
+const history = document.getElementById("history");
+const entry = document.createElement("div");
+entry.innerText = "Round " + round + " → " + number;
+history.prepend(entry);
+}
+
+setInterval(updateSystem,200);
+
+</script>
+
+</body>
+</html>
